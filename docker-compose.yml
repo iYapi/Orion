@@ -8,8 +8,11 @@ services:
     volumes:
       - ./pb_data:/pb_data
       - ./pb_migrations:/pb_migrations
+    environment:
+      - POCKETBASE_ADMIN_EMAIL=${POCKETBASE_ADMIN_EMAIL}
+      - POCKETBASE_ADMIN_PASSWORD=${POCKETBASE_ADMIN_PASSWORD}
     entrypoint: /bin/sh
-    command: -c "/usr/local/bin/pocketbase superuser upsert admin@admin.com admin12345 --dir=/pb_data && /usr/local/bin/pocketbase serve --http=0.0.0.0:8090 --dir=/pb_data --migrationsDir=/pb_migrations"
+    command: -c "/usr/local/bin/pocketbase superuser upsert $${POCKETBASE_ADMIN_EMAIL} $${POCKETBASE_ADMIN_PASSWORD} --dir=/pb_data && /usr/local/bin/pocketbase serve --http=0.0.0.0:8090 --dir=/pb_data --migrationsDir=/pb_migrations"
 
   tele-bot:
     build:
