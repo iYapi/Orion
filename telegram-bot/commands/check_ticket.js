@@ -1,0 +1,39 @@
+import pb from '../config/pb.js';
+import { formatLocalTime } from '../utils/helper.js';
+
+export default async (ctx) => {
+    const message = ctx.message;
+    if (!message || !message.text) return;
+
+    const messageText = message.text.split(' ');
+    const ticketCode = messageText[1];
+
+    if (!ticketCode) {
+        return ctx.reply('⚠️ Invalid format. Please use: /checkticket TICKET-CODE');
+    }
+
+    try {
+        const record = await pb.collection('tickets').getFirstListItem(
+            `ticket_code="${ticketCode.toUpperCase()}"`,
+            { expand: 'field' }
+        );
+
+        const expandedField = record.expand && record.expand.field ? record.expand.field : null;
+        const fieldName = Array.isArray(expandedField)
+            ? expandedField.map((field) => field.name).filter(Boolean).join(', ')
+            : expandedField && expandedField.name
+                ? expandedField.name
+                : 'General / Unspecified';
+
+        let responseMsg = `📊 **Ticket Details: ${ticketCode.toUpperCase()}**\n\n`;
+        responseMsg += `👤 **Reporter**: @${record.username}\n`;
+        responseMsg += `📁 **Category**: ${fieldName}\n`;
+        responseMsg += `📋 **Status**: ${record.status.toUpperCase()}\n`;
+        responseMsg += `📅 **Reported Time**: ${formatLocalTime(record.created)}\n`;
+        responseMsg += `📝 **Issue**: ${record.messages || 'No description'}`;
+
+        ctx.reply(responseMsg, { parse_mode: 'Markdown' });
+    } catch (error) {
+        ctx.reply('❌ Ticket not found. Please double-check your ticket code.');
+    }
+};
