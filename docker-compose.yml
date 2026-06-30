@@ -8,11 +8,8 @@ services:
     volumes:
       - ./pb_data:/pb_data
       - ./pb_migrations:/pb_migrations
-    command:
-      - serve
-      - --http=0.0.0.0:8090
-      - --dir=/pb_data
-      - --migrationsDir=/pb_migrations
+    entrypoint: /bin/sh
+    command: -c "/usr/local/bin/pocketbase superuser upsert admin@admin.com admin12345 --dir=/pb_data && /usr/local/bin/pocketbase serve --http=0.0.0.0:8090 --dir=/pb_data --migrationsDir=/pb_migrations"
 
   tele-bot:
     build:
