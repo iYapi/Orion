@@ -1,0 +1,100 @@
+import pb from '../config/pb.js';
+import { generateTicketCode, formatLocalTime } from '../utils/helper.js';
+
+export default async (ctx) => {
+    if (!ctx.from || !ctx.message) return;
+
+    const telegramId = ctx.from.id.toString();
+    const username = ctx.from.username || 'No_Username';
+    const ticketCode = generateTicketCode();
+
+    const messageText = ctx.message.text || '';
+    const commandBody = messageText.replace(/^\/createticket\s*/, '').trim();
+
+    // Validate format /createticket category : issue details
+    if (!commandBody.includes(':')) {
+        return ctx.reply('⚠️ Invalid format. Please use the following format:\n`/createticket Category : Detail Issue`\n\nExample:\n`/createticket tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+    }
+
+    const parts = commandBody.split(':');
+    const fieldName = parts[0].trim();
+    const ticketMessage = parts.slice(1).join(':').trim();
+
+    if (!fieldName || !ticketMessage) {
+        return ctx.reply('⚠️ Invalid format. Category and Detail Issue cannot be empty.\n\nPlease use the following format:\n`/createticket Category : Detail Issue`\n\nExample:\n`/createticket tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+    }
+
+    // Find category in database (case-insensitive)
+    let fieldRecord;
+    try {
+        const fieldNameNormalized = fieldName.toLowerCase();
+        fieldRecord = await pb.collection('field').getFirstListItem(`name="${fieldNameNormalized}"`);
+    } catch (e) {
+        return ctx.reply(`❌ Category *"${fieldName}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
+    }
+
+    try {
+        const data = {
+            "ticket_code": ticketCode,
+            "telegram_id": telegramId,
+            "username": username,
+            "status": "pending",
+            "messages": ticketMessage,
+            "field": fieldRecord.id
+        };
+        
+        // Save ticket to database
+        const ticketRecord = await pb.collection('tickets').create(data);
+        const formattedTime = formatLocalTime(ticketRecord.created);
+
+        // Find admins linked to this category
+        let admins = [];
+        try {
+            const allAdmins = await pb.collection('admins').getFullList();
+            admins = allAdmins.filter(admin => {
+                let adminFieldIds = admin.field || [];
+                if (!Array.isArray(adminFieldIds)) {
+                    adminFieldIds = [adminFieldIds];
+                }
+                return adminFieldIds.includes(fieldRecord.id);
+            });
+        } catch (e) {
+            console.error('Error fetching admins for notification:', e);
+        }
+
+        // Send notifications to each admin
+        const adminMsg = `🚨 **New Issue Ticket!**\n\n` +
+                         `🎟️ **Ticket Code**: \`${ticketCode}\`\n` +
+                         `📁 **Category**: ${fieldRecord.name}\n` +
+                         `👤 **Reporter**: @${username} (ID: \`${telegramId}\`)\n` +
+                         `📅 **Reported Time**: ${formattedTime}\n` +
+                         `📝 **Issue Details**: ${ticketMessage}\n\n` +
+                         `Use \`/checkticket ${ticketCode}\` to check the details of this ticket.`;
+
+        for (const admin of admins) {
+            if (admin.telegram_id) {
+                try {
+                    await ctx.telegram.sendMessage(admin.telegram_id, adminMsg, { parse_mode: 'Markdown' });
+                    console.log(`Successfully notified admin ${admin.telegram_id} for ticket ${ticketCode}`);
+                } catch (sendErr) {
+                    console.error(`Failed to send notification to admin ${admin.telegram_id}:`, sendErr);
+                }
+            }
+        }
+
+        // Send confirmation to reporter
+        let responseMsg = `✅ **Troubleshooting Ticket Created Successfully!**\n\n`;
+        responseMsg += `🎟️ **Ticket Code**: \`${ticketCode}\`\n`;
+        responseMsg += `📁 **Category**: ${fieldRecord.name}\n`;
+        responseMsg += `📋 **Status**: PENDING\n`;
+        responseMsg += `👤 **Reporter**: @${username}\n`;
+        responseMsg += `📅 **Reported Time**: ${formattedTime}\n`;
+        responseMsg += `📝 **Issue Details**: ${ticketMessage}\n\n`;
+        responseMsg += `Your ticket has been reported to the **${fieldRecord.name}** admin. Use command \`/checkticket ${ticketCode}\` to monitor the status of your issue.`;
+
+        ctx.reply(responseMsg, { parse_mode: 'Markdown' });
+    } catch (error) {
+        console.error('Error pesantiket:', error);
+        ctx.reply('❌ Sorry, failed to process your troubleshooting ticket.');
+    }
+};
