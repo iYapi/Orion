@@ -25,3 +25,15 @@ export function formatLocalTime(dateStr) {
         return date.toLocaleString('en-US', { timeZone: 'Asia/Jakarta' }) + ' WIB';
     }
 }
+
+/**
+ * Escapes characters that have special meaning in Telegram's Markdown parse mode.
+ * The characters are: _, *, `, [
+ * @param {string} text
+ * @returns {string}
+ */
+export function escapeMarkdown(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/[_*`\[]/g, '\\$&');
+}
+

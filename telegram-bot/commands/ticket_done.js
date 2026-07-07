@@ -1,4 +1,5 @@
 import pb from '../config/pb.js';
+import { escapeMarkdown } from '../utils/helper.js';
 
 export default async (ctx) => {
     if (!ctx.from || !ctx.message) return;
@@ -50,7 +51,7 @@ export default async (ctx) => {
         // Notify reporter/client if telegram_id is available
         if (ticket.telegram_id) {
             try {
-                const clientMsg = `🎉 **Good News!**\n\nYour issue ticket with code \`${ticket.ticket_code}\` (${ticket.messages}) has been marked as **RESOLVED** by the admin. Thank you for your report!`;
+                const clientMsg = `🎉 **Good News!**\n\nYour issue ticket with code \`${ticket.ticket_code}\` (${escapeMarkdown(ticket.messages)}) has been marked as **RESOLVED** by the admin. Thank you for your report!`;
                 await ctx.telegram.sendMessage(ticket.telegram_id, clientMsg, { parse_mode: 'Markdown' });
                 console.log(`Successfully notified client ${ticket.telegram_id} that ticket ${ticket.ticket_code} is done`);
             } catch (notifyErr) {

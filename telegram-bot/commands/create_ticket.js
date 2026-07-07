@@ -1,5 +1,5 @@
 import pb from '../config/pb.js';
-import { generateTicketCode, formatLocalTime } from '../utils/helper.js';
+import { generateTicketCode, formatLocalTime, escapeMarkdown } from '../utils/helper.js';
 
 export default async (ctx) => {
     if (!ctx.from || !ctx.message) return;
@@ -30,7 +30,7 @@ export default async (ctx) => {
         const fieldNameNormalized = fieldName.toLowerCase();
         fieldRecord = await pb.collection('field').getFirstListItem(`name="${fieldNameNormalized}"`);
     } catch (e) {
-        return ctx.reply(`❌ Category *"${fieldName}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
+        return ctx.reply(`❌ Category *"${escapeMarkdown(fieldName)}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
     }
 
     try {
@@ -65,10 +65,10 @@ export default async (ctx) => {
         // Send notifications to each admin
         const adminMsg = `🚨 **New Issue Ticket!**\n\n` +
                          `🎟️ **Ticket Code**: \`${ticketCode}\`\n` +
-                         `📁 **Category**: ${fieldRecord.name}\n` +
-                         `👤 **Reporter**: @${username} (ID: \`${telegramId}\`)\n` +
+                         `📁 **Category**: ${escapeMarkdown(fieldRecord.name)}\n` +
+                         `👤 **Reporter**: @${escapeMarkdown(username)} (ID: \`${telegramId}\`)\n` +
                          `📅 **Reported Time**: ${formattedTime}\n` +
-                         `📝 **Issue Details**: ${ticketMessage}\n\n` +
+                         `📝 **Issue Details**: ${escapeMarkdown(ticketMessage)}\n\n` +
                          `Use \`/checkticket ${ticketCode}\` to check the details of this ticket.`;
 
         for (const admin of admins) {
@@ -85,12 +85,12 @@ export default async (ctx) => {
         // Send confirmation to reporter
         let responseMsg = `✅ **Troubleshooting Ticket Created Successfully!**\n\n`;
         responseMsg += `🎟️ **Ticket Code**: \`${ticketCode}\`\n`;
-        responseMsg += `📁 **Category**: ${fieldRecord.name}\n`;
+        responseMsg += `📁 **Category**: ${escapeMarkdown(fieldRecord.name)}\n`;
         responseMsg += `📋 **Status**: PENDING\n`;
-        responseMsg += `👤 **Reporter**: @${username}\n`;
+        responseMsg += `👤 **Reporter**: @${escapeMarkdown(username)}\n`;
         responseMsg += `📅 **Reported Time**: ${formattedTime}\n`;
-        responseMsg += `📝 **Issue Details**: ${ticketMessage}\n\n`;
-        responseMsg += `Your ticket has been reported to the **${fieldRecord.name}** admin. Use command \`/checkticket ${ticketCode}\` to monitor the status of your issue.`;
+        responseMsg += `📝 **Issue Details**: ${escapeMarkdown(ticketMessage)}\n\n`;
+        responseMsg += `Your ticket has been reported to the **${escapeMarkdown(fieldRecord.name)}** admin. Use command \`/checkticket ${ticketCode}\` to monitor the status of your issue.`;
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {
