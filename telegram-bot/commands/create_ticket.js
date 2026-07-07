@@ -1,5 +1,5 @@
 import pb from '../config/pb.js';
-import { generateTicketCode, formatLocalTime } from '../utils/helper.js';
+import { generateTicketCode, formatLocalTime, escapeMarkdown } from '../utils/helper.js';
 
 export default async (ctx) => {
     if (!ctx.from || !ctx.message) return;
@@ -9,11 +9,11 @@ export default async (ctx) => {
     const ticketCode = generateTicketCode();
 
     const messageText = ctx.message.text || '';
-    const commandBody = messageText.replace(/^\/createticket\s*/, '').trim();
+    const commandBody = messageText.replace(/^\/(createticket|ct)\s*/, '').trim();
 
     // Validate format /createticket category : issue details
     if (!commandBody.includes(':')) {
-        return ctx.reply('⚠️ Invalid format. Please use the following format:\n`/createticket Category : Detail Issue`\n\nExample:\n`/createticket tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+        return ctx.reply('⚠️ Invalid format. Please use the following format:\n`/ct Category : Detail Issue`\n\nExample:\n`/ct tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
     }
 
     const parts = commandBody.split(':');
@@ -21,7 +21,7 @@ export default async (ctx) => {
     const ticketMessage = parts.slice(1).join(':').trim();
 
     if (!fieldName || !ticketMessage) {
-        return ctx.reply('⚠️ Invalid format. Category and Detail Issue cannot be empty.\n\nPlease use the following format:\n`/createticket Category : Detail Issue`\n\nExample:\n`/createticket tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+        return ctx.reply('⚠️ Invalid format. Category and Detail Issue cannot be empty.\n\nPlease use the following format:\n`/ct Category : Detail Issue`\n\nExample:\n`/ct tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
     }
 
     // Find category in database (case-insensitive)
@@ -30,7 +30,7 @@ export default async (ctx) => {
         const fieldNameNormalized = fieldName.toLowerCase();
         fieldRecord = await pb.collection('field').getFirstListItem(`name="${fieldNameNormalized}"`);
     } catch (e) {
-        return ctx.reply(`❌ Category *"${fieldName}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
+        return ctx.reply(`❌ Category *"${escapeMarkdown(fieldName)}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
     }
 
     try {
@@ -65,11 +65,11 @@ export default async (ctx) => {
         // Send notifications to each admin
         const adminMsg = `🚨 **New Issue Ticket!**\n\n` +
                          `🎟️ **Ticket Code**: \`${ticketCode}\`\n` +
-                         `📁 **Category**: ${fieldRecord.name}\n` +
-                         `👤 **Reporter**: @${username} (ID: \`${telegramId}\`)\n` +
+                         `📁 **Category**: ${escapeMarkdown(fieldRecord.name)}\n` +
+                         `👤 **Reporter**: @${escapeMarkdown(username)} (ID: \`${telegramId}\`)\n` +
                          `📅 **Reported Time**: ${formattedTime}\n` +
-                         `📝 **Issue Details**: ${ticketMessage}\n\n` +
-                         `Use \`/checkticket ${ticketCode}\` to check the details of this ticket.`;
+                         `📝 **Issue Details**: ${escapeMarkdown(ticketMessage)}\n\n` +
+                         `Use \`/checkticket ${ticketCode}\` or \`/ck ${ticketCode}\` to check the details of this ticket.`;
 
         for (const admin of admins) {
             if (admin.telegram_id) {
@@ -85,12 +85,12 @@ export default async (ctx) => {
         // Send confirmation to reporter
         let responseMsg = `✅ **Troubleshooting Ticket Created Successfully!**\n\n`;
         responseMsg += `🎟️ **Ticket Code**: \`${ticketCode}\`\n`;
-        responseMsg += `📁 **Category**: ${fieldRecord.name}\n`;
+        responseMsg += `📁 **Category**: ${escapeMarkdown(fieldRecord.name)}\n`;
         responseMsg += `📋 **Status**: PENDING\n`;
-        responseMsg += `👤 **Reporter**: @${username}\n`;
+        responseMsg += `👤 **Reporter**: @${escapeMarkdown(username)}\n`;
         responseMsg += `📅 **Reported Time**: ${formattedTime}\n`;
-        responseMsg += `📝 **Issue Details**: ${ticketMessage}\n\n`;
-        responseMsg += `Your ticket has been reported to the **${fieldRecord.name}** admin. Use command \`/checkticket ${ticketCode}\` to monitor the status of your issue.`;
+        responseMsg += `📝 **Issue Details**: ${escapeMarkdown(ticketMessage)}\n\n`;
+        responseMsg += `Your ticket has been reported to the **${escapeMarkdown(fieldRecord.name)}** admin. Use command \`/checkticket ${ticketCode}\` or \`/ck ${ticketCode}\` to monitor the status of your issue.`;
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {

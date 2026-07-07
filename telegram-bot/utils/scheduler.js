@@ -1,5 +1,5 @@
 import pb from '../config/pb.js';
-import { formatLocalTime } from './helper.js';
+import { formatLocalTime, escapeMarkdown } from './helper.js';
 
 export async function sendPendingTickets(bot) {
     console.log('[Scheduler] Starting checking pending tickets for admin notification...');
@@ -53,18 +53,18 @@ export async function sendPendingTickets(bot) {
             // If there are pending tickets for this admin, send the task list
             if (adminTickets.length > 0) {
                 let message = `📋 **PENDING TICKETS TASK LIST**\n`;
-                message += `Hello, @${admin.username || 'Admin'}. Here is the list of active issues that haven't been resolved yet:\n\n`;
+                message += `Hello, @${escapeMarkdown(admin.username || 'Admin')}. Here is the list of active issues that haven't been resolved yet:\n\n`;
 
                 for (let i = 0; i < adminTickets.length; i++) {
                     const ticket = adminTickets[i];
                     const category = ticket.expand && ticket.expand.field ? ticket.expand.field.name : 'General';
-                    message += `${i + 1}. 🎟️ **\`${ticket.ticket_code}\`** [${category}]\n`;
-                    message += `   👤 Reporter: @${ticket.username}\n`;
+                    message += `${i + 1}. 🎟️ **\`${ticket.ticket_code}\`** [${escapeMarkdown(category)}]\n`;
+                    message += `   👤 Reporter: @${escapeMarkdown(ticket.username)}\n`;
                     message += `   📅 Reported Time: ${formatLocalTime(ticket.created)}\n`;
-                    message += `   📝 Details: ${ticket.messages}\n\n`;
+                    message += `   📝 Details: ${escapeMarkdown(ticket.messages)}\n\n`;
                 }
 
-                message += `Use command \`/ticketdone [code]\` to resolve a ticket.`;
+                message += `Use command \`/ticketdone [code]\` or \`/td [code]\` to resolve a ticket.`;
 
                 try {
                     await bot.telegram.sendMessage(admin.telegram_id, message, { parse_mode: 'Markdown' });

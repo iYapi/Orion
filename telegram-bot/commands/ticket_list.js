@@ -1,5 +1,5 @@
 import pb from '../config/pb.js';
-import { formatLocalTime } from '../utils/helper.js';
+import { formatLocalTime, escapeMarkdown } from '../utils/helper.js';
 
 export default async (ctx) => {
     if (!ctx.from) return;
@@ -45,13 +45,13 @@ export default async (ctx) => {
         for (let i = 0; i < tickets.length; i++) {
             const ticket = tickets[i];
             const category = ticket.expand && ticket.expand.field ? ticket.expand.field.name : 'General';
-            responseMsg += `${i + 1}. 🎟️ **\`${ticket.ticket_code}\`** [${category}]\n`;
-            responseMsg += `   👤 Reporter: @${ticket.username}\n`;
+            responseMsg += `${i + 1}. 🎟️ **\`${ticket.ticket_code}\`** [${escapeMarkdown(category)}]\n`;
+            responseMsg += `   👤 Reporter: @${escapeMarkdown(ticket.username)}\n`;
             responseMsg += `   📅 Reported Time: ${formatLocalTime(ticket.created)}\n`;
-            responseMsg += `   📝 Details: ${ticket.messages}\n\n`;
+            responseMsg += `   📝 Details: ${escapeMarkdown(ticket.messages)}\n\n`;
         }
 
-        responseMsg += `Use command \`/ticketdone [ticket_code]\` to resolve the ticket.`;
+        responseMsg += `Use command \`/ticketdone [ticket_code]\` or \`/td [ticket_code]\` to resolve the ticket.`;
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {

@@ -1,5 +1,5 @@
 import pb from '../config/pb.js';
-import { formatLocalTime } from '../utils/helper.js';
+import { formatLocalTime, escapeMarkdown } from '../utils/helper.js';
 
 export default async (ctx) => {
     const message = ctx.message;
@@ -9,7 +9,7 @@ export default async (ctx) => {
     const ticketCode = messageText[1];
 
     if (!ticketCode) {
-        return ctx.reply('⚠️ Invalid format. Please use: /checkticket TICKET-CODE');
+        return ctx.reply('⚠️ Invalid format. Please use: /checkticket TICKET-CODE or /ck TICKET-CODE');
     }
 
     try {
@@ -26,11 +26,11 @@ export default async (ctx) => {
                 : 'General / Unspecified';
 
         let responseMsg = `📊 **Ticket Details: ${ticketCode.toUpperCase()}**\n\n`;
-        responseMsg += `👤 **Reporter**: @${record.username}\n`;
-        responseMsg += `📁 **Category**: ${fieldName}\n`;
+        responseMsg += `👤 **Reporter**: @${escapeMarkdown(record.username)}\n`;
+        responseMsg += `📁 **Category**: ${escapeMarkdown(fieldName)}\n`;
         responseMsg += `📋 **Status**: ${record.status.toUpperCase()}\n`;
         responseMsg += `📅 **Reported Time**: ${formatLocalTime(record.created)}\n`;
-        responseMsg += `📝 **Issue**: ${record.messages || 'No description'}`;
+        responseMsg += `📝 **Issue**: ${escapeMarkdown(record.messages || 'No description')}`;
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {
