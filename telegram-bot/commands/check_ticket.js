@@ -9,7 +9,7 @@ export default async (ctx) => {
     const ticketCode = messageText[1];
 
     if (!ticketCode) {
-        return ctx.reply('⚠️ Invalid format. Please use: /checkticket TICKET-CODE');
+        return ctx.reply('⚠️ Invalid format. Please use: /checkticket TICKET-CODE or /ck TICKET-CODE');
     }
 
     try {

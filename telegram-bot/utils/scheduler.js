@@ -64,7 +64,7 @@ export async function sendPendingTickets(bot) {
                     message += `   📝 Details: ${escapeMarkdown(ticket.messages)}\n\n`;
                 }
 
-                message += `Use command \`/ticketdone [code]\` to resolve a ticket.`;
+                message += `Use command \`/ticketdone [code]\` or \`/td [code]\` to resolve a ticket.`;
 
                 try {
                     await bot.telegram.sendMessage(admin.telegram_id, message, { parse_mode: 'Markdown' });

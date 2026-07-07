@@ -48,10 +48,10 @@ bot.use(async (ctx, next) => {
 
 // Daftarkan Command
 bot.start(startCommand);
-bot.command('createticket', pesantiketCommand);
-bot.command('checkticket', checktiketCommand);
-bot.command('ticketdone', ticketdoneCommand);
-bot.command('ticketlist', ticketlistCommand);
+bot.command(['createticket', 'ct'], pesantiketCommand);
+bot.command(['checkticket', 'ck'], checktiketCommand);
+bot.command(['ticketdone', 'td'], ticketdoneCommand);
+bot.command(['ticketlist', 'tl'], ticketlistCommand);
 
 // Penjadwalan: Kirim laporan tiket pending ke admin
 // Setiap jam 09:00 s.d. 17:00 WIB, hari Senin sampai Jumat

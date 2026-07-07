@@ -51,7 +51,7 @@ export default async (ctx) => {
             responseMsg += `   📝 Details: ${escapeMarkdown(ticket.messages)}\n\n`;
         }
 
-        responseMsg += `Use command \`/ticketdone [ticket_code]\` to resolve the ticket.`;
+        responseMsg += `Use command \`/ticketdone [ticket_code]\` or \`/td [ticket_code]\` to resolve the ticket.`;
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {

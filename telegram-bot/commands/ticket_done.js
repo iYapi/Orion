@@ -20,7 +20,7 @@ export default async (ctx) => {
     const ticketCode = args[1];
 
     if (!ticketCode) {
-        return ctx.reply('⚠️ Invalid format. Please use: `/ticketdone TICKET-CODE`', { parse_mode: 'Markdown' });
+        return ctx.reply('⚠️ Invalid format. Please use: `/ticketdone TICKET-CODE` or `/td TICKET-CODE`', { parse_mode: 'Markdown' });
     }
 
     try {
