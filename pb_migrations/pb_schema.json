@@ -252,7 +252,8 @@
         "type": "select",
         "values": [
           "pending",
-          "done"
+          "done",
+          "cancelled"
         ]
       },
       {

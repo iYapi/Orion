@@ -6,6 +6,7 @@ import pesantiketCommand from './commands/create_ticket.js';
 import checktiketCommand from './commands/check_ticket.js';
 import ticketdoneCommand from './commands/ticket_done.js';
 import ticketlistCommand from './commands/ticket_list.js';
+import cancelticketCommand from './commands/cancel_ticket.js';
 import { sendPendingTickets } from './utils/scheduler.js';
 
 if (!process.env.TELEGRAM_BOT_TOKEN) {
@@ -52,6 +53,7 @@ bot.command(['createticket', 'ct'], pesantiketCommand);
 bot.command(['checkticket', 'ck'], checktiketCommand);
 bot.command(['ticketdone', 'td'], ticketdoneCommand);
 bot.command(['ticketlist', 'tl'], ticketlistCommand);
+bot.command(['cancelticket', 'cc'], cancelticketCommand);
 
 // Penjadwalan: Kirim laporan tiket pending ke admin
 // Setiap jam 09:00 s.d. 17:00 WIB, hari Senin sampai Jumat
