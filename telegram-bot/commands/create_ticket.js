@@ -11,9 +11,18 @@ export default async (ctx) => {
     const messageText = ctx.message.text || ctx.message.caption || '';
     const commandBody = messageText.replace(/^\/(createticket|ct)\s*/, '').trim();
 
+    // Fetch available categories from database
+    let availableFields = [];
+    try {
+        availableFields = await pb.collection('field').getFullList();
+    } catch (err) {
+        console.error('Error fetching categories from database:', err);
+    }
+    const availableCategoriesStr = availableFields.map(f => f.name).join(', ') || 'tool, hardware, shot';
+
     // Validate format /createticket category : issue details
     if (!commandBody.includes(':')) {
-        return ctx.reply('⚠️ Invalid format. Please use the following format:\n`/ct Category : Detail Issue`\n\nExample:\n`/ct tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+        return ctx.reply(`⚠️ Invalid format. Please use the following format:\n\`/ct Category : Detail Issue\`\n\nExample:\n\`/ct ${availableFields[0]?.name || 'tool'} : printer jammed\`\n\nAvailable categories: *${escapeMarkdown(availableCategoriesStr)}*`, { parse_mode: 'Markdown' });
     }
 
     const parts = commandBody.split(':');
@@ -21,7 +30,7 @@ export default async (ctx) => {
     const ticketMessage = parts.slice(1).join(':').trim();
 
     if (!fieldName || !ticketMessage) {
-        return ctx.reply('⚠️ Invalid format. Category and Detail Issue cannot be empty.\n\nPlease use the following format:\n`/ct Category : Detail Issue`\n\nExample:\n`/ct tool : printer jammed`\n\nAvailable categories: *tool, hardware, shot*', { parse_mode: 'Markdown' });
+        return ctx.reply(`⚠️ Invalid format. Category and Detail Issue cannot be empty.\n\nPlease use the following format:\n\`/ct Category : Detail Issue\`\n\nExample:\n\`/ct ${availableFields[0]?.name || 'tool'} : printer jammed\`\n\nAvailable categories: *${escapeMarkdown(availableCategoriesStr)}*`, { parse_mode: 'Markdown' });
     }
 
     // Find category in database (case-insensitive)
@@ -30,7 +39,7 @@ export default async (ctx) => {
         const fieldNameNormalized = fieldName.toLowerCase();
         fieldRecord = await pb.collection('field').getFirstListItem(`name="${fieldNameNormalized}"`);
     } catch (e) {
-        return ctx.reply(`❌ Category *"${escapeMarkdown(fieldName)}"* not found.\n\nAvailable categories: *tool, hardware, shot*`, { parse_mode: 'Markdown' });
+        return ctx.reply(`❌ Category *"${escapeMarkdown(fieldName)}"* not found.\n\nAvailable categories: *${escapeMarkdown(availableCategoriesStr)}*`, { parse_mode: 'Markdown' });
     }
 
     try {
