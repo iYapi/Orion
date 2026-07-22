@@ -51,14 +51,29 @@ Orion is a troubleshooting ticketing system that integrates a Telegram Bot with 
 ### User Commands
 
 - `/start`: Starts the bot and lists available commands.
-- `/createticket [Category] : [Detail Issue]`: Submits a new ticket to the admins of the chosen category (Example: `/createticket tool : printer jammed`).
-- `/checkticket [ticket_code]`: Checks the current status of a submitted ticket.
+- `/createticket [Category] : [Detail Issue]` (alias `/ct`): Submits a new ticket to the admins of the chosen category.
+  - *Note*: Users can optionally attach a photo/screenshot when sending this command as the caption of the photo.
+- `/checkticket [ticket_code]` (alias `/ck`): Checks the current status of a submitted ticket and lists any notes or screenshots attached to it.
+- `/cancelticket [ticket_code]` (alias `/cc`): Cancels a pending ticket. Users can cancel their own pending tickets.
 
 ### Admin Commands
 
-- `/ticketlist`: Displays all active pending tickets belonging to the categories managed by the admin.
-- `/ticketdone [ticket_code]`: Marks a ticket as resolved. This will update the status in the database and automatically notify the reporting user.
+- `/ticketlist` (alias `/tl`): Displays all active pending tickets belonging to the categories managed by the admin.
+- `/ticketdone [ticket_code]` (alias `/td`): Marks a ticket as resolved. This updates the status in the database and automatically notifies the reporting user.
+- `/cancelticket [ticket_code]` (alias `/cc`): Cancels a ticket belonging to the categories managed by the admin. The client will be automatically notified.
+- `/addnote [ticket_code] [note_text]` (alias `/an`): Adds an administrative note to a ticket and automatically notifies the reporting client.
 
-## Scheduled Reports
+## S3 Storage Integration
 
-The bot contains an automated scheduler that runs every hour from 9:00 AM to 5:00 PM, Monday to Friday (Asia/Jakarta timezone). It aggregates pending tickets and sends a task list summary to each admin based on their assigned categories.
+PocketBase natively supports S3-compatible file storage. To store ticket screenshots directly in S3:
+1. Log in to the PocketBase Admin Dashboard (`http://localhost:8090/_/`).
+2. Go to **Settings** -> **Files storage**.
+3. Enable **Use S3 storage**.
+4. Input your bucket credentials (Bucket name, Region, Endpoint URL, Access Key, and Secret Key) and click **Save changes**.
+
+All ticket screenshots uploaded through the bot will now automatically and transparently upload to S3 instead of local storage.
+
+## Automated Tasks & Schedulers
+
+1. **Admin Pending Task Alerts**: Runs every hour from 9:00 AM to 5:00 PM, Monday to Friday (Asia/Jakarta timezone). It aggregates pending tickets and sends a task list summary to each admin based on their assigned categories.
+2. **Old File Auto-Cleanup**: Runs every day at 00:00 WIB (Asia/Jakarta timezone). It automatically scans the database for resolved (`done`) or `cancelled` tickets updated more than 30 days ago, and deletes their associated image attachment records, which triggers PocketBase to automatically remove the physical files from the storage engine (S3 / Local).
