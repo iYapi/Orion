@@ -8,7 +8,7 @@ export default async (ctx) => {
     const username = ctx.from.username || 'No_Username';
     const ticketCode = generateTicketCode();
 
-    const messageText = ctx.message.text || '';
+    const messageText = ctx.message.text || ctx.message.caption || '';
     const commandBody = messageText.replace(/^\/(createticket|ct)\s*/, '').trim();
 
     // Validate format /createticket category : issue details
@@ -47,6 +47,27 @@ export default async (ctx) => {
         const ticketRecord = await pb.collection('tickets').create(data);
         const formattedTime = formatLocalTime(ticketRecord.created);
 
+        // Handle photo upload if present
+        const hasPhoto = ctx.message.photo && ctx.message.photo.length > 0;
+        if (hasPhoto) {
+            try {
+                const photo = ctx.message.photo[ctx.message.photo.length - 1]; // largest size
+                const fileUrl = await ctx.telegram.getFileLink(photo.file_id);
+                const fileRes = await fetch(fileUrl.href);
+                const arrayBuffer = await fileRes.arrayBuffer();
+                const fileBlob = new Blob([arrayBuffer], { type: 'image/jpeg' });
+                
+                await pb.collection('ticket_images').create({
+                    ticket: ticketRecord.id,
+                    file: fileBlob,
+                    telegram_file_id: photo.file_id
+                });
+                console.log(`Successfully uploaded photo for ticket ${ticketCode}`);
+            } catch (imgErr) {
+                console.error('Error downloading/saving ticket image:', imgErr);
+            }
+        }
+
         // Find admins linked to this category
         let admins = [];
         try {
@@ -74,7 +95,15 @@ export default async (ctx) => {
         for (const admin of admins) {
             if (admin.telegram_id) {
                 try {
-                    await ctx.telegram.sendMessage(admin.telegram_id, adminMsg, { parse_mode: 'Markdown' });
+                    if (hasPhoto) {
+                        const photo = ctx.message.photo[ctx.message.photo.length - 1];
+                        await ctx.telegram.sendPhoto(admin.telegram_id, photo.file_id, {
+                            caption: adminMsg,
+                            parse_mode: 'Markdown'
+                        });
+                    } else {
+                        await ctx.telegram.sendMessage(admin.telegram_id, adminMsg, { parse_mode: 'Markdown' });
+                    }
                     console.log(`Successfully notified admin ${admin.telegram_id} for ticket ${ticketCode}`);
                 } catch (sendErr) {
                     console.error(`Failed to send notification to admin ${admin.telegram_id}:`, sendErr);

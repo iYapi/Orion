@@ -50,6 +50,25 @@ export default async (ctx) => {
         }
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
+
+        // Fetch and send images associated with this ticket
+        try {
+            const images = await pb.collection('ticket_images').getFullList({
+                filter: `ticket="${record.id}"`
+            });
+
+            for (const img of images) {
+                if (img.telegram_file_id) {
+                    try {
+                        await ctx.replyWithPhoto(img.telegram_file_id);
+                    } catch (photoErr) {
+                        console.error('Failed to send photo by telegram_file_id:', photoErr);
+                    }
+                }
+            }
+        } catch (imgErr) {
+            console.error('Error fetching ticket images:', imgErr);
+        }
     } catch (error) {
         ctx.reply('❌ Ticket not found. Please double-check your ticket code.');
     }
