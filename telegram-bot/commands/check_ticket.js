@@ -30,7 +30,24 @@ export default async (ctx) => {
         responseMsg += `📁 **Category**: ${escapeMarkdown(fieldName)}\n`;
         responseMsg += `📋 **Status**: ${record.status.toUpperCase()}\n`;
         responseMsg += `📅 **Reported Time**: ${formatLocalTime(record.created)}\n`;
-        responseMsg += `📝 **Issue**: ${escapeMarkdown(record.messages || 'No description')}`;
+        responseMsg += `📝 **Issue**: ${escapeMarkdown(record.messages || 'No description')}\n`;
+
+        // Fetch notes associated with this ticket
+        try {
+            const notes = await pb.collection('ticket_notes').getFullList({
+                filter: `ticket="${record.id}"`,
+                sort: 'created'
+            });
+
+            if (notes.length > 0) {
+                responseMsg += `\n💬 **Notes**:\n`;
+                for (const note of notes) {
+                    responseMsg += `- _${formatLocalTime(note.created)}_: ${escapeMarkdown(note.note)}\n`;
+                }
+            }
+        } catch (noteErr) {
+            console.error('Error fetching ticket notes:', noteErr);
+        }
 
         ctx.reply(responseMsg, { parse_mode: 'Markdown' });
     } catch (error) {
