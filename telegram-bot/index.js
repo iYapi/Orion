@@ -6,7 +6,10 @@ import pesantiketCommand from './commands/create_ticket.js';
 import checktiketCommand from './commands/check_ticket.js';
 import ticketdoneCommand from './commands/ticket_done.js';
 import ticketlistCommand from './commands/ticket_list.js';
+import cancelticketCommand from './commands/cancel_ticket.js';
+import addnoteCommand from './commands/add_note.js';
 import { sendPendingTickets } from './utils/scheduler.js';
+import { cleanupOldResolvedTicketFiles } from './utils/cleanup.js';
 
 if (!process.env.TELEGRAM_BOT_TOKEN) {
     console.error("Error: TELEGRAM_BOT_TOKEN belum diset di .env");
@@ -52,11 +55,31 @@ bot.command(['createticket', 'ct'], pesantiketCommand);
 bot.command(['checkticket', 'ck'], checktiketCommand);
 bot.command(['ticketdone', 'td'], ticketdoneCommand);
 bot.command(['ticketlist', 'tl'], ticketlistCommand);
+bot.command(['cancelticket', 'cc'], cancelticketCommand);
+bot.command(['addnote', 'an'], addnoteCommand);
+
+// Tangani input foto dengan caption /ct atau /createticket
+bot.on('photo', async (ctx, next) => {
+    const caption = ctx.message.caption || '';
+    if (caption.startsWith('/createticket') || caption.startsWith('/ct')) {
+        return pesantiketCommand(ctx);
+    }
+    return next();
+});
 
 // Penjadwalan: Kirim laporan tiket pending ke admin
 // Setiap jam 09:00 s.d. 17:00 WIB, hari Senin sampai Jumat
 cron.schedule('0 9-17 * * 1-5', () => {
     sendPendingTickets(bot);
+}, {
+    scheduled: true,
+    timezone: "Asia/Jakarta"
+});
+
+// Penjadwalan: Hapus file tiket selesai/batal yang berumur > 30 hari
+// Dijalankan setiap hari jam 00:00 WIB
+cron.schedule('0 0 * * *', () => {
+    cleanupOldResolvedTicketFiles();
 }, {
     scheduled: true,
     timezone: "Asia/Jakarta"
